@@ -1,3 +1,4 @@
+import hashlib
 import os
 from pathlib import Path
 
@@ -9,6 +10,9 @@ BASE_DIR = Path(os.getenv("PROJECT_DIR", Path(__file__).resolve().parents[1]))
 CSV_PATH = Path(os.getenv("RETAIL_CSV_PATH", BASE_DIR / "data" / "raw" / "online_retail_II.csv"))
 OUTPUT_PATH = Path(os.getenv("EXTRACT_OUTPUT_PATH", BASE_DIR / "data" / "interim" / "retail_raw.pkl"))
 
+# Proporsi invoice yang diambil. 0.1 = 10%. Isi 1.0 untuk memakai data penuh.
+SAMPLE_FRAC = float(os.getenv("SAMPLE_FRAC", "0.1"))
+
 EXPECTED_COLUMNS = [
     "Invoice", "StockCode", "Description", "Quantity",
     "InvoiceDate", "Price", "Customer ID", "Country",
@@ -19,7 +23,7 @@ def read_csv(path=CSV_PATH):
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"Dataset tidak ditemukan: {path}. Taruh online_retail_II.csv di folder data/."
+            f"Dataset tidak ditemukan: {path}. Taruh online_retail_II.csv di folder data/raw/."
         )
     last_err = None
     for enc in ("utf-8", "latin1"):
@@ -47,13 +51,44 @@ def check_structure(df):
     }
 
 
-def extract_data(path=CSV_PATH, output_path=OUTPUT_PATH):
-    """Baca CSV, cek struktur, simpan hasil mentah. Return path output (string)."""
+def _invoice_bucket(invoice):
+    """Angka 0-99 yang tetap untuk satu nomor invoice (hash MD5, bukan acak)."""
+    return int(hashlib.md5(str(invoice).encode("utf-8")).hexdigest(), 16) % 100
+
+
+def sample_by_invoice(df, frac=SAMPLE_FRAC):
+    """Ambil sekitar `frac` dari seluruh invoice, tiap invoice tetap utuh.
+
+    Pemilihan memakai hash nomor invoice, jadi hasilnya sama persis di laptop
+    siapa pun dan di versi pandas berapa pun.
+    """
+    if not 0 < frac <= 1:
+        raise ValueError(f"sample_frac harus di antara 0 dan 1, bukan {frac}")
+    if frac == 1:
+        return df
+    threshold = round(frac * 100)
+    invoices = df["Invoice"].drop_duplicates()
+    chosen = invoices[invoices.map(_invoice_bucket) < threshold]
+    return df[df["Invoice"].isin(chosen)]
+
+
+def extract_data(path=CSV_PATH, output_path=OUTPUT_PATH, sample_frac=SAMPLE_FRAC):
+    """Baca CSV, cek struktur, ambil sampel per invoice, simpan hasil.
+
+    Return path output (string).
+    """
     df = read_csv(path)
     info = check_structure(df)
-    print(f"[EXTRACT] {info['rows']} baris, {len(info['columns'])} kolom")
+    print(f"[EXTRACT] data penuh: {info['rows']} baris, {len(info['columns'])} kolom")
     print(f"[EXTRACT] missing: {info['missing']}")
     print(f"[EXTRACT] duplikat: {info['duplicates']}")
+
+    df = sample_by_invoice(df, sample_frac)
+    print(
+        f"[EXTRACT] sampel {sample_frac:.0%} invoice: "
+        f"{len(df)} baris, {df['Invoice'].nunique()} invoice"
+    )
+
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     df.to_pickle(output_path)
