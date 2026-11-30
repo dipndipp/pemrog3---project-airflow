@@ -251,7 +251,7 @@ def test_pipeline_logs_counts_and_reasons(raw, caplog):
 def test_extract_pickle_handoff(raw, tmp_path):
     csv_path = tmp_path / "retail.csv"
     raw.to_csv(csv_path, index=False)
-    raw_path = extract_data(path=csv_path, output_path=tmp_path / "retail_raw.pkl")
+    raw_path = extract_data(path=csv_path, output_path=tmp_path / "retail_raw.pkl", sample_frac=1.0)
 
     assert isinstance(raw_path, str)
     result = validate_and_transform(pd.read_pickle(raw_path))
