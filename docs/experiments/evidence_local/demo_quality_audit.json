@@ -1,0 +1,37 @@
+{
+  "input_rows": 12,
+  "input_columns": 8,
+  "missing_raw": {
+    "Invoice": 0,
+    "StockCode": 0,
+    "Description": 1,
+    "Quantity": 0,
+    "InvoiceDate": 0,
+    "Price": 0,
+    "Customer ID": 2,
+    "Country": 0
+  },
+  "duplicate_raw_rows": 1,
+  "quantity_negative": 2,
+  "quantity_zero": 1,
+  "price_negative": 1,
+  "price_zero": 2,
+  "cancellation_rows": 1,
+  "rejected_rows": 3,
+  "output_rows": 9,
+  "rejection_reasons": {
+    "missing_Invoice": 0,
+    "missing_StockCode": 0,
+    "missing_Country": 0,
+    "invalid_or_missing_quantity": 1,
+    "invalid_or_missing_price": 0,
+    "invalid_or_missing_invoice_date": 1,
+    "negative_price": 1,
+    "non_finite_total": 0
+  },
+  "missing_retained": {
+    "Customer ID": 3,
+    "Description": 1
+  },
+  "notes": "Reason counts can overlap; rejected_rows counts each rejected row once. Raw duplicates are audited, not removed."
+}

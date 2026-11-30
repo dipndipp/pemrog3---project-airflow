@@ -1,40 +1,18 @@
-# Validate & Transform Online Retail II
+# Preprocessing contract
 
-`validate_and_transform(df)` menerima DataFrame mentah dari Extract dan mengembalikan DataFrame transaksi dengan 11 kolom. Modul memeriksa struktur, mencatat temuan kualitas, menormalisasi nilai, dan menghitung nilai transaksi bertanda. Fungsi ini dapat dijalankan dengan pandas di luar Airflow dan PostgreSQL.
-
-## Pemakaian dari root repo
+Core ETL bebas dependency Airflow. Urutan: `read_csv` → `check_structure` → `extract_data` (raw pickle path) → `transform_with_report` (clean DataFrame, audit dict) → `load_data` (atomic CSV) → `verify_output` (read-back verification).
 
 ```python
-import logging
-
 import pandas as pd
-
 from src.extract import extract_data
-from src.validate_transform import validate_and_transform
-
-logging.basicConfig(level=logging.INFO)
-raw_path = extract_data()
-raw_df = pd.read_pickle(raw_path)
-clean_df = validate_and_transform(raw_df)
+from src.validate_transform import transform_with_report
+from src.load import load_data
+from src.verify import verify_output
+raw_path = extract_data('data/raw/demo_retail.csv', 'data/interim/local_demo.pkl')
+clean, audit = transform_with_report(pd.read_pickle(raw_path))
+result = load_data(clean, 'data/processed/local_demo.csv')
+verification = verify_output(result['output_path'], len(clean))
+print(audit, verification)
 ```
 
-Extract menulis `data/interim/retail_raw.pkl` secara default. Buka pickle dari proses Extract yang tepercaya. Untuk laporan terstruktur, panggil `assess_data_quality(raw_df)` dan simpan dictionary hasilnya sebagai JSON bila diperlukan. Pemanggilan terpisah ini menghitung ulang audit.
-
-Extract memeriksa keberadaan delapan kolom wajib. Validate & Transform juga menolak label ganda dan kolom tambahan agar perubahan skema sumber terlihat. Urutan kolom raw bebas.
-
-## Pengujian lokal
-
-```powershell
-python -m pytest tests/test_validate_transform.py -v
-python -m pytest tests/test_extract.py -v
-python -m pytest tests/ -v
-```
-
-Fixture pengujian dibuat dari DataFrame kecil. Uji handoff menulis CSV dan pickle ke direktori sementara.
-
-## Dokumen
-
-- [Laporan kualitas data](data_quality_report.md) memuat audit CSV lokal dan perbandingan dengan hasil Extract.
-- [Aturan cleaning](cleaning_rules.md) menjelaskan alasan setiap perubahan dan kondisi fatal.
-- [Skema output](output_schema.md) memuat contoh data dan kontrak untuk Zeva dan Noval.
-- [Hasil pengujian](test_results.md) mencatat skenario, hasil pytest, dan verifikasi integrasi.
+Gunakan `python -m src.run_local --dataset demo` untuk pipeline lengkap dan isolasi run otomatis. `validate_and_transform(df)` tetap menyediakan interface DataFrame → DataFrame; `assess_data_quality(df)` memberi dictionary audit. Lihat `cleaning_rules.md`, `output_schema.md` dan `data_quality_report.md` untuk detail.

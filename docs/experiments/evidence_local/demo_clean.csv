@@ -1,0 +1,10 @@
+invoice_no,stock_code,description,quantity,invoice_date,unit_price,customer_id,country,total_amount,is_cancelled,is_return
+000101,0007A,GLASS MUG,3,2009-12-01 07:45:00.000000,2.5,13085,United Kingdom,7.5,False,False
+000101,0007A,GLASS MUG,3,2009-12-01 07:45:00.000000,2.5,13085,United Kingdom,7.5,False,False
+C000102,0007A,GLASS MUG,-2,2009-12-01 08:00:00.000000,2.5,,United Kingdom,-5.0,True,True
+000103,0008B,,1,2009-12-01 09:00:00.000000,0.0,13086,France,0.0,False,False
+000105,0009C,NOTEBOOK,5,2009-12-02 10:30:00.000000,1.25,13088,Germany,6.25,False,False
+000108,0011E,CARD,0,2009-12-03 12:00:00.000000,0.0,0013089,Spain,0.0,False,False
+000109,0012F,CORRECTION,-1,2009-12-03 13:00:00.000000,2.0,13090,Spain,-2.0,False,True
+000110,0013G,CANDLE,4,2009-12-04 14:00:00.000000,1.75,,United Kingdom,7.0,False,False
+000111,0014H,BAG,1,2009-12-04 15:00:00.000000,4.5,,United Kingdom,4.5,False,False

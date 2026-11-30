@@ -1,100 +1,64 @@
-import hashlib
-import os
+"""Read CSV, validate basic structure, profile, and export a raw pickle path."""
+import argparse
+import csv
+import logging
 from pathlib import Path
-
 import pandas as pd
+from .contracts import RAW_COLUMNS, SAMPLE_PATH, ROOT
+from .io_utils import atomic_write
 
-# Root repo = satu level di atas folder src/. Bisa di-override lewat env var
-# (di Docker/Airflow path-nya biasanya beda).
-BASE_DIR = Path(os.getenv("PROJECT_DIR", Path(__file__).resolve().parents[1]))
-CSV_PATH = Path(os.getenv("RETAIL_CSV_PATH", BASE_DIR / "data" / "raw" / "online_retail_II.csv"))
-OUTPUT_PATH = Path(os.getenv("EXTRACT_OUTPUT_PATH", BASE_DIR / "data" / "interim" / "retail_raw.pkl"))
-
-# Proporsi invoice yang diambil. 0.1 = 10%. Isi 1.0 untuk memakai data penuh.
-SAMPLE_FRAC = float(os.getenv("SAMPLE_FRAC", "0.1"))
-
-EXPECTED_COLUMNS = [
-    "Invoice", "StockCode", "Description", "Quantity",
-    "InvoiceDate", "Price", "Customer ID", "Country",
-]
+log = logging.getLogger(__name__)
 
 
-def read_csv(path=CSV_PATH):
+def read_csv(path=SAMPLE_PATH):
     path = Path(path)
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Dataset tidak ditemukan: {path}. Taruh online_retail_II.csv di folder data/raw/."
-        )
-    last_err = None
-    for enc in ("utf-8", "latin1"):
+    for encoding in ('utf-8-sig', 'latin-1'):
         try:
-            return pd.read_csv(path, encoding=enc, dtype={"Invoice": str, "StockCode": str})
-        except UnicodeDecodeError as e:
-            last_err = e
-        except pd.errors.EmptyDataError:
-            raise ValueError(f"File CSV kosong: {path}")
-        except pd.errors.ParserError as e:
-            raise ValueError(f"File CSV tidak bisa di-parse (format rusak): {e}")
-    raise ValueError(f"Encoding file tidak didukung: {last_err}")
+            with path.open(encoding=encoding, newline='') as stream:
+                header = next(csv.reader(stream), [])
+            if not header:
+                raise ValueError('Source CSV is empty')
+            if len(header) != len(set(header)):
+                raise ValueError('Duplicate source column labels')
+            # Preserve identifiers and raw numeric spellings for exact validation.
+            return pd.read_csv(path, encoding=encoding, dtype='string', keep_default_na=False, na_values=[''])
+        except UnicodeDecodeError:
+            if encoding == 'latin-1':
+                raise
+            log.warning('[EXTRACT] UTF-8 failed; fallback Latin-1')
+        except (pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
+            raise ValueError(f'Cannot parse source CSV: {path.name}') from exc
+    raise RuntimeError('No supported encoding')
 
 
 def check_structure(df):
-    missing_cols = [c for c in EXPECTED_COLUMNS if c not in df.columns]
-    if missing_cols:
-        raise ValueError(f"Kolom hilang di CSV: {missing_cols}")
-    return {
-        "rows": len(df),
-        "columns": list(df.columns),
-        "dtypes": df.dtypes.astype(str).to_dict(),
-        "missing": df.isna().sum().to_dict(),
-        "duplicates": int(df.duplicated().sum()),
-    }
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError('Expected DataFrame')
+    if df.empty:
+        raise ValueError('Source contains no records')
+    missing = sorted(set(RAW_COLUMNS) - set(df.columns))
+    if missing or df.columns.has_duplicates:
+        raise ValueError(f'Raw schema missing={missing}; duplicate labels={df.columns.has_duplicates}')
+    return {'rows':len(df), 'columns':len(df.columns), 'dtypes':{str(k):str(v) for k,v in df.dtypes.items()}, 'missing':{str(k):int(v) for k,v in df.isna().sum().items()}, 'duplicates':int(df.duplicated().sum())}
 
 
-def _invoice_bucket(invoice):
-    """Angka 0-99 yang tetap untuk satu nomor invoice (hash MD5, bukan acak)."""
-    return int(hashlib.md5(str(invoice).encode("utf-8")).hexdigest(), 16) % 100
-
-
-def sample_by_invoice(df, frac=SAMPLE_FRAC):
-    """Ambil sekitar `frac` dari seluruh invoice, tiap invoice tetap utuh.
-
-    Pemilihan memakai hash nomor invoice, jadi hasilnya sama persis di laptop
-    siapa pun dan di versi pandas berapa pun.
-    """
-    if not 0 < frac <= 1:
-        raise ValueError(f"sample_frac harus di antara 0 dan 1, bukan {frac}")
-    if frac == 1:
-        return df
-    threshold = round(frac * 100)
-    invoices = df["Invoice"].drop_duplicates()
-    chosen = invoices[invoices.map(_invoice_bucket) < threshold]
-    return df[df["Invoice"].isin(chosen)]
-
-
-def extract_data(path=CSV_PATH, output_path=OUTPUT_PATH, sample_frac=SAMPLE_FRAC):
-    """Baca CSV, cek struktur, ambil sampel per invoice, simpan hasil.
-
-    Return path output (string).
-    """
+def extract_data(path=SAMPLE_PATH, output_path=ROOT/'data/interim/retail_raw.pkl'):
+    log.info('[EXTRACT] Reading %s', path)
     df = read_csv(path)
     info = check_structure(df)
-    print(f"[EXTRACT] data penuh: {info['rows']} baris, {len(info['columns'])} kolom")
-    print(f"[EXTRACT] missing: {info['missing']}")
-    print(f"[EXTRACT] duplikat: {info['duplicates']}")
-
-    df = sample_by_invoice(df, sample_frac)
-    print(
-        f"[EXTRACT] sampel {sample_frac:.0%} invoice: "
-        f"{len(df)} baris, {df['Invoice'].nunique()} invoice"
-    )
-
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_pickle(output_path)
-    print(f"[EXTRACT] tersimpan di {output_path}")
-    return str(output_path)
+    log.info('[EXTRACT] Profile: %s', info)
+    output = atomic_write(output_path, lambda p: df.to_pickle(p))
+    log.info('[EXTRACT] Saved raw artifact: %s', output)
+    return str(output)
 
 
-if __name__ == "__main__":
-    extract_data()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source', type=Path, default=SAMPLE_PATH)
+    parser.add_argument('--output', type=Path, default=ROOT/'data/interim/retail_raw.pkl')
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO)
+    print(extract_data(args.source, args.output))
+
+if __name__ == '__main__':
+    main()

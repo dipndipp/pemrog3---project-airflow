@@ -1,0 +1,22 @@
+RUN_KEY=f579f9100eab53f41b5075fa
+{
+  "run_key": "f579f9100eab53f41b5075fa",
+  "status": "success",
+  "input_rows": 12,
+  "output_rows": 9,
+  "rejected_rows": 3,
+  "rejection_reasons": {
+    "missing_Invoice": 0,
+    "missing_StockCode": 0,
+    "missing_Country": 0,
+    "invalid_or_missing_quantity": 1,
+    "invalid_or_missing_price": 0,
+    "invalid_or_missing_invoice_date": 1,
+    "negative_price": 1,
+    "non_finite_total": 0
+  },
+  "output_columns": 11,
+  "verification_passed": true,
+  "output_path": "<project-root>/data/processed/f579f9100eab53f41b5075fa/retail_clean.csv",
+  "sha256": "755ddd8def7867f6c20ef10b28fa069dce8172b4ecdb71a81dd682fcc174c493"
+}

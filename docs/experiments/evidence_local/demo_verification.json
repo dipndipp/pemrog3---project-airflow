@@ -1,0 +1,9 @@
+{
+  "verification_passed": true,
+  "expected_rows": 9,
+  "actual_rows": 9,
+  "output_columns": 11,
+  "negative_price_rows": 0,
+  "invalid_total_amount": 0,
+  "sha256": "755ddd8def7867f6c20ef10b28fa069dce8172b4ecdb71a81dd682fcc174c493"
+}

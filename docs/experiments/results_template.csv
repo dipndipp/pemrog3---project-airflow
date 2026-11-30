@@ -1,0 +1,11 @@
+experiment_id,scenario,dataset,run_id,run_key,expected_result,actual_result,failed_task,attempts,recovered,input_rows,output_rows,rejected_rows,dag_duration_seconds,conformance,evidence_path,notes
+E01,normal,sample,,,,,,,,,,,,,,
+E02,missing_file,sample,,,,,,,,,,,,,,
+E03,invalid_schema,sample,,,,,,,,,,,,,,
+E04,partial_invalid,sample,,,,,,,,,,,,,,
+E05,temporary_failure,sample,,,,,,,,,,,,,,
+E06,permanent_failure,sample,,,,,,,,,,,,,,
+E07,invalid_output,sample,,,,,,,,,,,,,,
+E08,timeout,sample,,,,,,,,,,,,,,
+E09,normal,sample,,,,,,,,,,,,,,
+E10,missing_file,sample,,,,,,,,,,,,,,

@@ -1,5 +1,4 @@
-# Add pinned dependencies together with implemented modules.
-# Examples to evaluate: pandas, sqlalchemy, psycopg, apache-airflow.
-# Airflow installation should follow the compatible official constraints.
-pandas==3.0.1
-pytest==9.2.0
+# Local ETL and tests (Python 3.12/3.13). Airflow is supplied by Dockerfile.
+pandas==2.2.3
+numpy==2.3.5
+pytest==9.0.2

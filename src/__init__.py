@@ -1,1 +1,1 @@
-"""ETL modules for Online Retail II."""
+"""Retail ETL monitoring lab: no Airflow dependency in the core ETL."""

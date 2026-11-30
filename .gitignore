@@ -1,24 +1,22 @@
-# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 .pytest_cache/
-# Secrets
 .env
 .env.*
 !.env.example
-# Generated data (preserve folder placeholders)
+logs/*
+!logs/.gitkeep
 data/raw/*
-!data/raw/.gitkeep
+!data/raw/demo_retail.csv
+!data/raw/README.md
+data/interim/*
+!data/interim/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
-data/interim/
-# Local runtime/logs
-logs/
-.airflow/
-*.sqlite
-# OS/editor
+data/reports/*
+!data/reports/.gitkeep
 .DS_Store
 .vscode/
 .idea/
